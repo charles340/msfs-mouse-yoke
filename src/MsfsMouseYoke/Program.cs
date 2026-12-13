@@ -1,4 +1,5 @@
 using MsfsMouseYoke.Core.Settings;
+using MsfsMouseYoke.Native;
 using MsfsMouseYoke.UI;
 
 namespace MsfsMouseYoke;
@@ -26,12 +27,18 @@ internal static class Program
         if (store.LoadError is { } error)
             AppLog.Write(error);
 
+        // The UI timer drives the control updates. At the default 15.6 ms
+        // timer resolution a 16 ms interval only fires every 31 ms, which
+        // halves the update rate. Since Windows 10 2004 this only affects
+        // this process.
+        WinMm.timeBeginPeriod(1);
         try
         {
             Application.Run(new MainForm(store, settings));
         }
         finally
         {
+            WinMm.timeEndPeriod(1);
             AppLog.Stop();
         }
     }
