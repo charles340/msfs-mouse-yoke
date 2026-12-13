@@ -27,7 +27,12 @@ internal sealed class Rig
 
     public Rig(Action<AppSettings>? configure = null)
     {
-        Settings = new AppSettings { Activation = InputBinding.ForMouse(MouseButton.Middle) };
+        // Most tests were written for the cursor mapping. Relative mode tests opt in.
+        Settings = new AppSettings
+        {
+            Activation = InputBinding.ForMouse(MouseButton.Middle),
+            MouseMode = MouseMode.Absolute,
+        };
         configure?.Invoke(Settings);
         Settings.Normalize();
 

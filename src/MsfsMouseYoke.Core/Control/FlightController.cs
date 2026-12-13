@@ -4,9 +4,9 @@ using MsfsMouseYoke.Core.Sim;
 namespace MsfsMouseYoke.Core.Control;
 
 /// <summary>
-/// Turns cursor position, rudder button and scroll wheel into control
-/// inputs and sends them to the simulator. <see cref="Tick"/> plays the
-/// part of the flight loop callback in BetterMouseYoke.
+/// Turns cursor position or mouse movement, rudder button and scroll wheel
+/// into control inputs and sends them to the simulator. <see cref="Tick"/>
+/// plays the part of the flight loop callback in BetterMouseYoke.
 /// </summary>
 public sealed class FlightController : IDisposable
 {
@@ -29,6 +29,11 @@ public sealed class FlightController : IDisposable
     private double _clock;
     private double _lastWheelAt = double.NegativeInfinity;
 
+    // Relative mode only.
+    private StickPosition _stick;
+    private CursorPoint _cursorBeforeActivate;
+    private int _rudderTravel;
+
     public FlightController(ISimLink sim, ICursor cursor, Func<ScreenRect> areaProvider, AppSettings settings)
     {
         _sim = sim;
@@ -48,6 +53,12 @@ public sealed class FlightController : IDisposable
 
     public bool RudderHeld => _rudder.Holding;
 
+    /// <summary>
+    /// True while mouse movement should go to <see cref="OnMouseMove"/>
+    /// and be kept from moving the cursor.
+    /// </summary>
+    public bool CapturesMovement => YokeActive && Relative;
+
     public YokeDeflection Yoke => _yoke;
 
     /// <summary>Rudder as sent to the simulator, -1 (left) to 1 (right).</summary>
@@ -61,6 +72,8 @@ public sealed class FlightController : IDisposable
     public CursorPoint RudderAnchor => _rudder.Anchor;
 
     public AppSettings Settings => _settings;
+
+    private bool Relative => _settings.MouseMode == MouseMode.Relative;
 
     /// <summary>
     /// Switches mouse yoke on. Returns false if there is no screen area to
@@ -78,11 +91,21 @@ public sealed class FlightController : IDisposable
             return false;
         _area = area;
 
-        // BetterMouseYoke reads the yoke position back from the sim here.
-        // The last position sent from this app works just as well and does
-        // not depend on how each aircraft reports its yoke.
-        if (_settings.AlignCursorOnActivate)
+        if (Relative)
+        {
+            // Carry on from the last position sent, and park the cursor in
+            // the middle so a screen edge never stops the mouse from moving.
+            _stick = YokeMapper.ToStick(_yoke, _settings.Yoke);
+            _cursorBeforeActivate = _cursor.GetPosition();
+            _cursor.SetPosition(new CursorPoint((int)area.CenterX, (int)area.CenterY));
+        }
+        else if (_settings.AlignCursorOnActivate)
+        {
+            // BetterMouseYoke reads the yoke position back from the sim here.
+            // The last position sent from this app works just as well and does
+            // not depend on how each aircraft reports its yoke.
             _cursor.SetPosition(YokeMapper.ToCursor(_yoke, _area, _settings.Yoke));
+        }
 
         YokeActive = true;
         OnStateChanged();
@@ -94,10 +117,16 @@ public sealed class FlightController : IDisposable
         if (!YokeActive)
             return;
 
-        if (_rudder.Holding)
-            _cursor.SetPosition(_rudder.End());
+        var rudderAnchor = _rudder.Holding ? _rudder.End() : (CursorPoint?)null;
 
+        // Cleared before the cursor moves, so the move is not taken as
+        // mouse input.
         YokeActive = false;
+        if (Relative)
+            _cursor.SetPosition(_cursorBeforeActivate);
+        else if (rudderAnchor is { } anchor)
+            _cursor.SetPosition(anchor);
+
         if (_settings.CenterOnDeactivate)
             CenterControls();
         OnStateChanged();
@@ -121,16 +150,42 @@ public sealed class FlightController : IDisposable
         {
             if (!YokeActive || _rudder.Holding)
                 return;
-            if (_rudder.Begin(_cursor.GetPosition()) is { } warp)
+            if (Relative)
+                _rudderTravel = _rudder.Begin(new CursorPoint(0, 0))?.X ?? 0;
+            else if (_rudder.Begin(_cursor.GetPosition()) is { } warp)
                 _cursor.SetPosition(warp);
         }
         else
         {
             if (!_rudder.Holding)
                 return;
-            _cursor.SetPosition(_rudder.End());
+            EndRudder();
         }
         OnStateChanged();
+    }
+
+    /// <summary>
+    /// Relative mode: the mouse moved by this many pixels. Moves the yoke,
+    /// or the rudder while the rudder button is held.
+    /// </summary>
+    public void OnMouseMove(int dx, int dy)
+    {
+        if (!CapturesMovement)
+            return;
+
+        if (_rudder.Holding)
+        {
+            // The yoke stays put while steering the rudder, as in absolute mode.
+            int distance = _settings.Rudder.DeflectionDistance;
+            _rudderTravel = Math.Clamp(_rudderTravel + dx, -distance, distance);
+            _rudder.Update(new CursorPoint(_rudderTravel, 0));
+            return;
+        }
+
+        double travel = _settings.Yoke.MouseTravel;
+        _stick = new StickPosition(
+            Math.Clamp(_stick.X + dx / travel, -1.0, 1.0),
+            Math.Clamp(_stick.Y + dy / travel, -1.0, 1.0));
     }
 
     /// <summary>True when wheel movement should go to the throttle.</summary>
@@ -152,6 +207,8 @@ public sealed class FlightController : IDisposable
     public void CenterControls()
     {
         _yoke = YokeDeflection.Neutral;
+        _stick = StickPosition.Center;
+        _rudderTravel = 0;
         _rudder.Reset();
         Send(SimAxis.Ailerons, 0);
         Send(SimAxis.Elevator, 0);
@@ -159,7 +216,7 @@ public sealed class FlightController : IDisposable
             Send(SimAxis.Rudder, 0);
 
         // Otherwise the next tick would read the cursor and undo this.
-        if (YokeActive)
+        if (YokeActive && !Relative)
             _cursor.SetPosition(YokeMapper.ToCursor(_yoke, _area, _settings.Yoke));
         OnStateChanged();
     }
@@ -180,7 +237,7 @@ public sealed class FlightController : IDisposable
         return false;
     }
 
-    /// <summary>Reads the cursor and sends any control that changed.</summary>
+    /// <summary>Reads the cursor or mouse movement and sends any control that changed.</summary>
     public void Tick(double seconds)
     {
         _clock += seconds;
@@ -188,14 +245,17 @@ public sealed class FlightController : IDisposable
 
         if (YokeActive)
         {
-            var cursor = _cursor.GetPosition();
             if (_rudder.Holding)
             {
-                _rudder.Update(cursor);
+                // In relative mode the rudder follows OnMouseMove.
+                if (!Relative)
+                    _rudder.Update(_cursor.GetPosition());
             }
             else
             {
-                _yoke = YokeMapper.FromCursor(cursor, _area, _settings.Yoke);
+                _yoke = Relative
+                    ? YokeMapper.FromStick(_stick, _settings.Yoke)
+                    : YokeMapper.FromCursor(_cursor.GetPosition(), _area, _settings.Yoke);
                 Send(SimAxis.Ailerons, AxisMath.ToAxis(_yoke.Roll));
                 Send(SimAxis.Elevator, AxisMath.ToAxis(_yoke.Pitch));
                 _rudder.Tick(seconds);
@@ -214,11 +274,16 @@ public sealed class FlightController : IDisposable
 
     public void ApplySettings(AppSettings settings)
     {
+        // Switching between relative and absolute while flying would leave
+        // the cursor parked or jump the yoke, so switch off first.
+        if (YokeActive && settings.MouseMode != _settings.MouseMode)
+            Deactivate();
+
         _settings = settings;
         _rudder.UpdateSettings(settings.Rudder);
         _throttle.UpdateSettings(settings.Throttle);
         if (!settings.Rudder.Enabled && _rudder.Holding)
-            _cursor.SetPosition(_rudder.End());
+            EndRudder();
         _lastSent.Clear();
     }
 
@@ -226,6 +291,13 @@ public sealed class FlightController : IDisposable
     {
         _sim.ThrottleReported -= OnSimThrottle;
         _sim.StatusChanged -= OnSimStatusChanged;
+    }
+
+    private void EndRudder()
+    {
+        var anchor = _rudder.End();
+        if (!Relative)
+            _cursor.SetPosition(anchor);
     }
 
     private void Send(SimAxis axis, int value)

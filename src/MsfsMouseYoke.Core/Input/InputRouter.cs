@@ -11,6 +11,8 @@ namespace MsfsMouseYoke.Core.Input;
 /// </summary>
 public sealed class InputRouter
 {
+    public const int EscapeKey = 0x1B;
+
     private readonly FlightController _flight;
     private readonly ButtonActionRunner _actions;
     private readonly Func<bool> _isSimFocused;
@@ -60,10 +62,35 @@ public sealed class InputRouter
 
     public bool OnWheel(int delta) => InputAllowed && _flight.OnWheel(delta);
 
+    /// <summary>
+    /// The mouse moved by this many pixels. Returns true in relative mode
+    /// while mouse yoke is on: the movement went to the controls, and the
+    /// cursor should stay where it is.
+    /// </summary>
+    public bool OnMouseMove(int dx, int dy)
+    {
+        if (!_flight.CapturesMovement)
+            return false;
+        if (dx != 0 || dy != 0)
+            _flight.OnMouseMove(dx, dy);
+        return true;
+    }
+
     public bool OnKey(int virtualKey, bool down, KeyModifiers modifiers)
     {
         var activation = _settings.Activation;
-        if (activation.Kind != BindingKind.Key || virtualKey != activation.KeyCode)
+        bool isActivationKey = activation.Kind == BindingKind.Key && virtualKey == activation.KeyCode;
+
+        if (down && virtualKey == EscapeKey && !isActivationKey && _flight.YokeActive)
+        {
+            // Esc opens the simulator menu, which needs a free cursor. The
+            // key still reaches the simulator.
+            ReleaseHeld();
+            _flight.Deactivate();
+            return false;
+        }
+
+        if (!isActivationKey)
             return false;
 
         if (down)
