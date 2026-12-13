@@ -47,6 +47,16 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _throttleInvert;
     private readonly CheckBox _throttleOnlyYoke;
 
+    private readonly CheckBox _actionsOnlyYoke;
+    private readonly ListView _actionList = new()
+    {
+        View = View.Details,
+        FullRowSelect = true,
+        MultiSelect = false,
+        HideSelection = false,
+        Size = new Size(500, 220),
+    };
+
     private readonly TextBox _simConnectPath = new() { Width = 300 };
 
     public SettingsForm(AppSettings settings)
@@ -98,6 +108,8 @@ internal sealed class SettingsForm : Form
         _throttleInvert = Check("Scroll toward you for more throttle", s.Throttle.InvertWheel);
         _throttleOnlyYoke = Check("Only while mouse yoke is on (the wheel works as usual otherwise)", s.Throttle.OnlyWhileYokeActive);
 
+        _actionsOnlyYoke = Check("Only while mouse yoke is on", s.ButtonActionsOnlyWhileYokeActive);
+
         _simConnectPath.Text = s.SimConnectPath ?? "";
 
         var tabs = new TabControl { Dock = DockStyle.Fill };
@@ -105,6 +117,7 @@ internal sealed class SettingsForm : Form
         tabs.TabPages.Add(Page("Yoke", YokeTab()));
         tabs.TabPages.Add(Page("Rudder", RudderTab()));
         tabs.TabPages.Add(Page("Throttle", ThrottleTab()));
+        tabs.TabPages.Add(Page("Mouse buttons", ButtonsTab()));
         tabs.TabPages.Add(Page("Simulator", SimulatorTab()));
 
         var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
@@ -200,6 +213,80 @@ internal sealed class SettingsForm : Form
         return grid;
     }
 
+    private Control ButtonsTab()
+    {
+        _actionList.Columns.Add("Button", 170);
+        _actionList.Columns.Add("Event", 220);
+        _actionList.Columns.Add("Repeat", 80);
+        _actionList.DoubleClick += (_, _) => EditAction();
+        RefreshActionList();
+
+        var add = new Button { Text = "Add...", AutoSize = true };
+        var edit = new Button { Text = "Edit...", AutoSize = true };
+        var remove = new Button { Text = "Remove", AutoSize = true };
+        add.Click += (_, _) => AddAction();
+        edit.Click += (_, _) => EditAction();
+        remove.Click += (_, _) => RemoveAction();
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        row.Controls.Add(add);
+        row.Controls.Add(edit);
+        row.Controls.Add(remove);
+
+        var grid = Grid();
+        AddWide(grid, Note("Send a simulator event from a mouse button, for example gear or flaps on the thumb buttons. While mouse yoke is on, the rudder button is used for the rudder instead."));
+        AddWide(grid, _actionList);
+        AddWide(grid, row);
+        AddWide(grid, _actionsOnlyYoke);
+        return grid;
+    }
+
+    private void RefreshActionList()
+    {
+        _actionList.BeginUpdate();
+        _actionList.Items.Clear();
+        foreach (var action in _settings.ButtonActions)
+        {
+            var item = new ListViewItem(action.Trigger.Describe()) { Tag = action };
+            item.SubItems.Add(action.Parameter == 0 ? action.Action : $"{action.Action} ({action.Parameter})");
+            item.SubItems.Add(action.RepeatWhileHeld ? "Yes" : "");
+            _actionList.Items.Add(item);
+        }
+        _actionList.EndUpdate();
+    }
+
+    private ButtonAction? SelectedAction =>
+        _actionList.SelectedItems.Count == 1 ? _actionList.SelectedItems[0].Tag as ButtonAction : null;
+
+    private void AddAction()
+    {
+        using var dialog = new ButtonActionDialog(new ButtonAction(), _settings.ButtonActions);
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+        _settings.ButtonActions.Add(dialog.Result);
+        RefreshActionList();
+    }
+
+    private void EditAction()
+    {
+        if (SelectedAction is not { } current)
+            return;
+        var others = _settings.ButtonActions.Where(a => !ReferenceEquals(a, current)).ToList();
+        using var dialog = new ButtonActionDialog(current, others);
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+        int index = _settings.ButtonActions.IndexOf(current);
+        _settings.ButtonActions[index] = dialog.Result;
+        RefreshActionList();
+    }
+
+    private void RemoveAction()
+    {
+        if (SelectedAction is not { } current)
+            return;
+        _settings.ButtonActions.Remove(current);
+        RefreshActionList();
+    }
+
     private Control SimulatorTab()
     {
         var grid = Grid();
@@ -241,6 +328,13 @@ internal sealed class SettingsForm : Form
             DialogResult = DialogResult.None;
             return;
         }
+        if (!activation.IsNone && _settings.ButtonActions.FirstOrDefault(a => a.Trigger == activation) is { } clash)
+        {
+            MessageBox.Show(this, $"{activation.Describe()} is the activation button and also sends {clash.Action}. Remove one of them on the Mouse buttons tab.",
+                Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            DialogResult = DialogResult.None;
+            return;
+        }
 
         var s = _settings;
         s.Activation = activation;
@@ -272,6 +366,7 @@ internal sealed class SettingsForm : Form
         s.Throttle.InvertWheel = _throttleInvert.Checked;
         s.Throttle.OnlyWhileYokeActive = _throttleOnlyYoke.Checked;
 
+        s.ButtonActionsOnlyWhileYokeActive = _actionsOnlyYoke.Checked;
         s.SimConnectPath = _simConnectPath.Text.Trim();
         s.Normalize();
     }
