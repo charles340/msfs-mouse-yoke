@@ -57,6 +57,12 @@ public sealed class AppSettings
 
     public ThrottleSettings Throttle { get; set; } = new();
 
+    /// <summary>Mouse buttons that send simulator events.</summary>
+    public List<ButtonAction> ButtonActions { get; set; } = new();
+
+    /// <summary>Only run button actions while mouse yoke is on.</summary>
+    public bool ButtonActionsOnlyWhileYokeActive { get; set; }
+
     [JsonIgnore]
     public bool NeedsSetup => Activation.IsNone;
 
@@ -67,6 +73,13 @@ public sealed class AppSettings
         Yoke ??= new YokeSettings();
         Rudder ??= new RudderSettings();
         Throttle ??= new ThrottleSettings();
+        ButtonActions ??= new List<ButtonAction>();
+        ButtonActions.RemoveAll(a => a is null);
+        foreach (var action in ButtonActions)
+        {
+            action.Trigger ??= InputBinding.None;
+            action.Action = action.Action?.Trim() ?? "";
+        }
 
         UpdateRateHz = Math.Clamp(UpdateRateHz, 20, 120);
         if (!Enum.IsDefined(ActivationMode))
