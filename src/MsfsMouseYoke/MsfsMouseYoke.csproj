@@ -19,4 +19,9 @@
     <ProjectReference Include="..\MsfsMouseYoke.Core\MsfsMouseYoke.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Written out and loaded at runtime by SimConnectLibrary. See third_party/SimConnect/README.md. -->
+    <EmbeddedResource Include="..\..\third_party\SimConnect\SimConnect.dll" LogicalName="SimConnect.dll" Visible="false" />
+  </ItemGroup>
+
 </Project>

@@ -13,5 +13,7 @@ TestResults/
 *.suo
 *.rsuser
 
-# The SimConnect library comes from the MSFS SDK and is not part of this repo
+# Copies of SimConnect.dll dropped in for testing. The one the app ships
+# with lives in third_party/SimConnect.
 SimConnect.dll
+!third_party/SimConnect/SimConnect.dll

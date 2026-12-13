@@ -80,9 +80,9 @@ internal sealed class MainForm : Form
 
         SimConnectLibrary.Register(_settings.SimConnectPath);
         string? dll = SimConnectLibrary.Find();
-        AppLog.Write(dll is null
-            ? "SimConnect.dll was not found. See the readme for where to get it."
-            : "Using " + dll);
+        if (SimConnectLibrary.BundledError is { } bundledError)
+            AppLog.Write("Could not unpack the built-in SimConnect.dll: " + bundledError);
+        AppLog.Write("SimConnect.dll: " + SimConnectLibrary.Describe(dll));
 
         BuildPipeline(testMode: false);
 
