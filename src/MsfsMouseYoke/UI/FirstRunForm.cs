@@ -21,8 +21,7 @@ internal sealed class FirstRunForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        ClientSize = new Size(500, 300);
         Font = SystemFonts.MessageBoxFont ?? Font;
 
         _rudder = Check("Hold the left mouse button to steer the rudder", _settings.Rudder.Enabled);

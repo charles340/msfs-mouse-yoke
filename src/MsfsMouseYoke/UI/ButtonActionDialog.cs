@@ -24,8 +24,7 @@ internal sealed class ButtonActionDialog : Form
         MinimizeBox = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        ClientSize = new Size(520, 320);
         Font = SystemFonts.MessageBoxFont ?? Font;
 
         foreach (var info in SimEventCatalog.Common)
