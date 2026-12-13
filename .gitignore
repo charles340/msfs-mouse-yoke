@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+publish/
+artifacts/
+TestResults/
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.rsuser
+
+# The SimConnect library comes from the MSFS SDK and is not part of this repo
+SimConnect.dll
