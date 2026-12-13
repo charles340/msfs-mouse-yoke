@@ -89,13 +89,40 @@ internal sealed class MainForm : Form
             MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
-        if (_settings.NeedsSetup)
-            AppLog.Write("No activation button is set yet.");
 
         _clock.Start();
         _timer.Interval = Math.Max(1, 1000 / _settings.UpdateRateHz);
         _timer.Start();
         RefreshUi();
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        if (_settings.NeedsSetup)
+            RunFirstSetup();
+    }
+
+    private void RunFirstSetup()
+    {
+        _router.Suspended = true;
+        try
+        {
+            using var dialog = new FirstRunForm(_settings);
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                ApplySettings(dialog.Result);
+                AppLog.Write($"Ready. Focus the simulator and press {_settings.Activation.Describe()} to fly with the mouse.");
+            }
+            else
+            {
+                AppLog.Write("No activation button is set yet. Open Settings to pick one.");
+            }
+        }
+        finally
+        {
+            _router.Suspended = false;
+        }
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
