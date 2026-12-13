@@ -20,6 +20,7 @@ public partial class App : Application
     private SettingsSession? _session;
     private MainViewModel? _model;
     private MainWindow? _window;
+    private HudWindow? _hud;
     private TrayIcon? _tray;
     private DispatcherTimer? _refresh;
 
@@ -65,6 +66,7 @@ public partial class App : Application
         _window.Closed += (_, _) => Shutdown();
         _window.HiddenToTray += (_, _) => _tray?.ShowHiddenHint();
         _tray = new TrayIcon(ShowMainWindow, () => _window.Close());
+        _hud = new HudWindow();
 
         _refresh = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
         _refresh.Tick += (_, _) => Refresh();
@@ -95,6 +97,7 @@ public partial class App : Application
         _session?.Flush();
         _engine?.Dispose();
         _tray?.Dispose();
+        _hud?.Close();
         if (_timerPeriodSet)
             WinMm.timeEndPeriod(1);
         AppLog.Stop();
@@ -106,9 +109,10 @@ public partial class App : Application
     {
         var snap = _engine!.Snapshot;
         var settings = _session!.Current;
-        // Skip the window while it is hidden; the tray icon still needs updates.
+        // Skip the window while it is hidden; the indicator and tray still need updates.
         if (_window!.IsVisible && _window.WindowState != WindowState.Minimized)
             _model!.Live.Update(snap, settings);
+        _hud!.Update(snap, settings);
         _tray!.SetActive(snap.YokeActive);
     }
 
