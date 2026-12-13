@@ -164,6 +164,22 @@ public sealed class FlightController : IDisposable
         OnStateChanged();
     }
 
+    /// <summary>Runs one of the <see cref="AppActions"/>. Returns false for unknown names.</summary>
+    public bool RunAppAction(string action)
+    {
+        if (action.Equals(AppActions.ToggleYoke, StringComparison.OrdinalIgnoreCase))
+        {
+            Toggle();
+            return true;
+        }
+        if (action.Equals(AppActions.CenterControls, StringComparison.OrdinalIgnoreCase))
+        {
+            CenterControls();
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>Reads the cursor and sends any control that changed.</summary>
     public void Tick(double seconds)
     {
