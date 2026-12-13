@@ -132,7 +132,7 @@ internal sealed class SettingsForm : Form
 
     private static TabPage Page(string title, Control content)
     {
-        var page = new TabPage(title) { UseVisualStyleBackColor = true };
+        var page = new TabPage(title) { UseVisualStyleBackColor = true, AutoScroll = true };
         page.Controls.Add(content);
         return page;
     }

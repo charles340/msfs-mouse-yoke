@@ -12,11 +12,13 @@ internal static class FormLayout
     /// <summary>A two-column grid: labels on the left, inputs on the right.</summary>
     public static TableLayoutPanel Grid()
     {
+        // Sized to its rows; a filled grid hands the spare height to the last row.
         var grid = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
-            AutoScroll = true,
             Padding = new Padding(10),
         };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
