@@ -33,6 +33,8 @@ internal sealed class MainForm : Form
     private readonly Button _centerButton = new() { Text = "Center controls", AutoSize = true };
     private readonly ListBox _log = new() { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
     private readonly OverlayForm _overlay = new();
+    private readonly NotifyIcon _tray = new();
+    private readonly Icon? _icon = LoadIcon();
 
     private AppSettings _settings;
     private ISimLink _sim = null!;
@@ -52,8 +54,11 @@ internal sealed class MainForm : Form
         MinimumSize = new Size(440, 420);
         StartPosition = FormStartPosition.CenterScreen;
         Font = SystemFonts.MessageBoxFont ?? Font;
+        if (_icon is not null)
+            Icon = _icon;
 
         BuildLayout();
+        BuildTray();
 
         AppLog.LineWritten += OnLogLine;
         _testMode.CheckedChanged += (_, _) => SwitchMode();
@@ -90,7 +95,6 @@ internal sealed class MainForm : Form
             MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
-
         _clock.Start();
         _timer.Interval = Math.Max(1, 1000 / _settings.UpdateRateHz);
         _timer.Start();
@@ -102,6 +106,15 @@ internal sealed class MainForm : Form
         base.OnShown(e);
         if (_settings.NeedsSetup)
             RunFirstSetup();
+        else if (_settings.StartMinimized)
+            WindowState = FormWindowState.Minimized;
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (WindowState == FormWindowState.Minimized && _settings.MinimizeToTray)
+            Hide();
     }
 
     private void RunFirstSetup()
@@ -131,9 +144,40 @@ internal sealed class MainForm : Form
         _timer.Stop();
         _hooks.Dispose();
         _overlay.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
+        _icon?.Dispose();
         TearDownPipeline();
         AppLog.LineWritten -= OnLogLine;
         base.OnFormClosed(e);
+    }
+
+    private static Icon? LoadIcon()
+    {
+        string? exe = Environment.ProcessPath;
+        return exe is null ? null : Icon.ExtractAssociatedIcon(exe);
+    }
+
+    private void BuildTray()
+    {
+        _tray.Icon = _icon ?? SystemIcons.Application;
+        _tray.Text = Text;
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Show", null, (_, _) => RestoreFromTray());
+        menu.Items.Add("Settings...", null, (_, _) => { RestoreFromTray(); OpenSettings(); });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Exit", null, (_, _) => Close());
+        _tray.ContextMenuStrip = menu;
+        _tray.DoubleClick += (_, _) => RestoreFromTray();
+        _tray.Visible = true;
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+        Activate();
     }
 
     private void BuildLayout()
@@ -297,6 +341,7 @@ internal sealed class MainForm : Form
 
         _yokeStatus.Text = !_flight.YokeActive ? "Off" : _flight.RudderHeld ? "On, steering rudder" : "On";
         _yokeStatus.ForeColor = _flight.YokeActive ? Color.ForestGreen : SystemColors.ControlText;
+        _tray.Text = _flight.YokeActive ? "MSFS Mouse Yoke: on" : "MSFS Mouse Yoke: off";
 
         _hint.Text = _settings.NeedsSetup
             ? "Pick an activation button to start."
