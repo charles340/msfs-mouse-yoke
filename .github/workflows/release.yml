@@ -42,4 +42,4 @@ jobs:
         run: >
           gh release create "${{ github.ref_name }}" publish/MsfsMouseYoke.exe
           --title "MSFS Mouse Yoke ${{ github.ref_name }}"
-          --notes "Download MsfsMouseYoke.exe and run it. SimConnect.dll is not included; see the readme for where to get it."
+          --notes "Download MsfsMouseYoke.exe and run it. SimConnect.dll is built in, so nothing else has to be installed. The readme explains the controls and settings."
