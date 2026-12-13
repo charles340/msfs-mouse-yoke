@@ -21,8 +21,9 @@ internal sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly Stopwatch _clock = new();
 
-    private readonly Label _simStatus = new() { AutoSize = true };
-    private readonly Label _yokeStatus = new() { AutoSize = true };
+    private readonly Label _simStatus = new() { AutoSize = true, Margin = new Padding(0, 3, 0, 3) };
+    private readonly Label _yokeStatus = new() { AutoSize = true, Margin = new Padding(0, 3, 0, 3) };
+    private readonly Button _settingsButton = new() { Text = "Settings...", AutoSize = true };
     private readonly Label _hint = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
     private readonly AxisBar _aileronsBar = new() { Caption = "Ailerons", Dock = DockStyle.Top };
     private readonly AxisBar _elevatorBar = new() { Caption = "Elevator (pull +)", Dock = DockStyle.Top };
@@ -56,6 +57,7 @@ internal sealed class MainForm : Form
         AppLog.LineWritten += OnLogLine;
         _testMode.CheckedChanged += (_, _) => SwitchMode();
         _centerButton.Click += (_, _) => _flight.CenterControls();
+        _settingsButton.Click += (_, _) => OpenSettings();
 
         _hooks.MouseButtonHandler = (button, down, mods) => _router.OnMouseButton(button, down, mods);
         _hooks.WheelHandler = delta => _router.OnWheel(delta);
@@ -140,6 +142,7 @@ internal sealed class MainForm : Form
         root.Controls.Add(controls);
 
         var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, WrapContents = true };
+        buttons.Controls.Add(_settingsButton);
         buttons.Controls.Add(_centerButton);
         _testMode.Margin = new Padding(12, 7, 3, 3);
         buttons.Controls.Add(_testMode);
@@ -175,6 +178,45 @@ internal sealed class MainForm : Form
         _sim.Message -= OnSimMessage;
         _sim.StatusChanged -= OnSimStatusChanged;
         _sim.Dispose();
+    }
+
+    private void OpenSettings()
+    {
+        // Pause input so capturing a button in the dialog does not also act on it.
+        _router.Suspended = true;
+        try
+        {
+            using var dialog = new SettingsForm(_settings);
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+            ApplySettings(dialog.Result);
+        }
+        finally
+        {
+            _router.Suspended = false;
+        }
+    }
+
+    private void ApplySettings(AppSettings settings)
+    {
+        bool pathChanged = settings.SimConnectPath != _settings.SimConnectPath;
+        _settings = settings;
+        try
+        {
+            _store.Save(settings);
+            AppLog.Write("Settings saved.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Write("Could not save settings: " + ex.Message);
+        }
+
+        _flight.ApplySettings(settings);
+        _router.ApplySettings(settings);
+        _timer.Interval = Math.Max(1, 1000 / settings.UpdateRateHz);
+        if (pathChanged)
+            AppLog.Write("The new SimConnect.dll location is used after a restart.");
+        RefreshUi();
     }
 
     private void SwitchMode()
