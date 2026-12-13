@@ -11,10 +11,18 @@ namespace MsfsMouseYoke.Input;
 /// runs on its own, so it watches input for the whole desktop instead.
 /// Handlers return true to stop the event from reaching other programs.
 /// The hooks are called on the thread that installed them, which must run
-/// a message loop (the WinForms UI thread does).
+/// a message loop and answer quickly: Windows holds every mouse movement
+/// on the desktop until the hook returns.
 /// </summary>
 internal sealed class LowLevelHooks : IDisposable
 {
+    // Field offsets in MSLLHOOKSTRUCT. Reading them one by one avoids
+    // marshalling a struct for every mouse movement.
+    private const int PointXOffset = 0;
+    private const int PointYOffset = 4;
+    private const int MouseDataOffset = 8;
+    private const int FlagsOffset = 12;
+
     private readonly HookProc _mouseProc;
     private readonly HookProc _keyboardProc;
     private IntPtr _mouseHook;
@@ -30,6 +38,13 @@ internal sealed class LowLevelHooks : IDisposable
     public Func<MouseButton, bool, KeyModifiers, bool>? MouseButtonHandler { get; set; }
 
     public Func<int, bool>? WheelHandler { get; set; }
+
+    /// <summary>
+    /// Called with the point the cursor is about to move to and whether the
+    /// movement was injected by a program. Returning true keeps the cursor
+    /// where it is and hides the movement from other programs.
+    /// </summary>
+    public Func<int, int, bool, bool>? MouseMoveHandler { get; set; }
 
     public Func<int, bool, KeyModifiers, bool>? KeyHandler { get; set; }
 
@@ -83,14 +98,11 @@ internal sealed class LowLevelHooks : IDisposable
 
     private IntPtr MouseCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        // Windows drops a low-level hook that takes too long, so the
-        // handlers only update state and return.
         if (nCode >= 0)
         {
             try
             {
-                var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-                if (HandleMouse((int)wParam, info.mouseData))
+                if (HandleMouse((int)wParam, lParam))
                     return 1;
             }
             catch (Exception ex)
@@ -101,29 +113,34 @@ internal sealed class LowLevelHooks : IDisposable
         return CallNextHookEx(_mouseHook, nCode, wParam, lParam);
     }
 
-    private bool HandleMouse(int message, uint mouseData)
+    private bool HandleMouse(int message, IntPtr info)
     {
         switch (message)
         {
+            case WM_MOUSEMOVE:
+                if (MouseMoveHandler is not { } move)
+                    return false;
+                bool injected = ((uint)Marshal.ReadInt32(info, FlagsOffset) & LLMHF_INJECTED) != 0;
+                return move(Marshal.ReadInt32(info, PointXOffset), Marshal.ReadInt32(info, PointYOffset), injected);
             case WM_LBUTTONDOWN: return Button(MouseButton.Left, true);
             case WM_LBUTTONUP: return Button(MouseButton.Left, false);
             case WM_RBUTTONDOWN: return Button(MouseButton.Right, true);
             case WM_RBUTTONUP: return Button(MouseButton.Right, false);
             case WM_MBUTTONDOWN: return Button(MouseButton.Middle, true);
             case WM_MBUTTONUP: return Button(MouseButton.Middle, false);
-            case WM_XBUTTONDOWN: return Button(XButton(mouseData), true);
-            case WM_XBUTTONUP: return Button(XButton(mouseData), false);
+            case WM_XBUTTONDOWN: return Button(XButton(info), true);
+            case WM_XBUTTONUP: return Button(XButton(info), false);
             case WM_MOUSEWHEEL:
                 // The high word holds the signed wheel delta.
-                short delta = unchecked((short)(mouseData >> 16));
+                short delta = unchecked((short)((uint)Marshal.ReadInt32(info, MouseDataOffset) >> 16));
                 return WheelHandler?.Invoke(delta) ?? false;
             default:
                 return false;
         }
     }
 
-    private static MouseButton XButton(uint mouseData) =>
-        (mouseData >> 16) == XBUTTON1 ? MouseButton.Back : MouseButton.Forward;
+    private static MouseButton XButton(IntPtr info) =>
+        ((uint)Marshal.ReadInt32(info, MouseDataOffset) >> 16) == XBUTTON1 ? MouseButton.Back : MouseButton.Forward;
 
     private bool Button(MouseButton button, bool down) =>
         MouseButtonHandler?.Invoke(button, down, CurrentModifiers()) ?? false;
