@@ -13,8 +13,11 @@ public partial class App : Application
 {
     // Two copies would fight over the same mouse buttons.
     private const string InstanceName = @"Local\MsfsMouseYoke.SingleInstance";
+    // A second copy sets this to bring the first one to the front, then exits.
+    private const string ShowSignalName = @"Local\MsfsMouseYoke.Show";
 
     private Mutex? _instance;
+    private EventWaitHandle? _showSignal;
     private bool _timerPeriodSet;
     private ControlEngine? _engine;
     private SettingsSession? _session;
@@ -31,11 +34,12 @@ public partial class App : Application
         _instance = new Mutex(initiallyOwned: true, InstanceName, out bool first);
         if (!first)
         {
-            MessageBox.Show("MSFS Mouse Yoke is already running.", "MSFS Mouse Yoke",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            SignalRunningCopy();
             Shutdown();
             return;
         }
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
+        new Thread(WaitForShowSignal) { IsBackground = true, Name = "Show signal" }.Start();
 
         AppLog.Start();
         DispatcherUnhandledException += (_, args) =>
@@ -101,6 +105,7 @@ public partial class App : Application
         if (_timerPeriodSet)
             WinMm.timeEndPeriod(1);
         AppLog.Stop();
+        _showSignal?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }
@@ -120,5 +125,32 @@ public partial class App : Application
     {
         _model?.Live.Update(_engine!.Snapshot, _session!.Current);
         _window?.Restore();
+    }
+
+    private void WaitForShowSignal()
+    {
+        try
+        {
+            while (_showSignal!.WaitOne())
+                Dispatcher.BeginInvoke(ShowMainWindow);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The app is closing.
+        }
+    }
+
+    private static void SignalRunningCopy()
+    {
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(ShowSignalName);
+            signal.Set();
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            MessageBox.Show("MSFS Mouse Yoke is already running.", "MSFS Mouse Yoke",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 }
