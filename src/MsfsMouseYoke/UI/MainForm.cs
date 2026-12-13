@@ -32,6 +32,7 @@ internal sealed class MainForm : Form
     private readonly CheckBox _testMode = new() { Text = "Test mode (no simulator)", AutoSize = true };
     private readonly Button _centerButton = new() { Text = "Center controls", AutoSize = true };
     private readonly ListBox _log = new() { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
+    private readonly OverlayForm _overlay = new();
 
     private AppSettings _settings;
     private ISimLink _sim = null!;
@@ -129,6 +130,7 @@ internal sealed class MainForm : Form
     {
         _timer.Stop();
         _hooks.Dispose();
+        _overlay.Dispose();
         TearDownPipeline();
         AppLog.LineWritten -= OnLogLine;
         base.OnFormClosed(e);
@@ -306,6 +308,8 @@ internal sealed class MainForm : Form
         _throttleBar.Value = _flight.Throttle;
         _rudderBar.Dimmed = !_settings.Rudder.Enabled;
         _throttleBar.Dimmed = !_settings.Throttle.Enabled;
+
+        _overlay.UpdateFrom(_flight, _settings.ShowIndicator, _settings.Throttle.Enabled);
     }
 
     private void OnFlightStateChanged(object? sender, EventArgs e) => RefreshUi();
