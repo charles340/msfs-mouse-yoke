@@ -37,6 +37,27 @@ internal sealed class SimWindowTracker
         return area.IsEmpty ? null : area;
     }
 
+    /// <summary>
+    /// True when the focused simulator window covers its whole monitor, as
+    /// it does in full screen. A topmost window drawn over a full screen
+    /// game can make Windows take the game out of its fast full screen
+    /// path or minimize it, so the indicator stays hidden then.
+    /// </summary>
+    public bool IsSimFullscreen()
+    {
+        IntPtr window = SimWindow();
+        if (window == IntPtr.Zero || !GetWindowRect(window, out RECT rect))
+            return false;
+
+        IntPtr monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
+        var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfoW(monitor, ref info))
+            return false;
+
+        var m = info.rcMonitor;
+        return rect.Left <= m.Left && rect.Top <= m.Top && rect.Right >= m.Right && rect.Bottom >= m.Bottom;
+    }
+
     private IntPtr SimWindow()
     {
         IntPtr window = GetForegroundWindow();
