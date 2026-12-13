@@ -84,7 +84,7 @@ internal sealed class SettingsForm : Form
         _onlyFocused = Check("Only react while MSFS is the active window", s.OnlyWhenSimFocused);
         _alignCursor = Check("When switching on, put the cursor where the yoke was left", s.AlignCursorOnActivate);
         _centerOnOff = Check("Center the yoke and rudder when switching off", s.CenterOnDeactivate);
-        _indicator = Check("Show the on-screen indicator while mouse yoke is on", s.ShowIndicator);
+        _indicator = Check("Show the on-screen indicator while mouse yoke is on", s.Indicator != IndicatorMode.Off);
         _tray = Check("Minimize to the notification area", s.MinimizeToTray);
         _startMinimized = Check("Start minimized", s.StartMinimized);
         _rate = Number(20, 120, s.UpdateRateHz);
@@ -342,7 +342,7 @@ internal sealed class SettingsForm : Form
         s.OnlyWhenSimFocused = _onlyFocused.Checked;
         s.AlignCursorOnActivate = _alignCursor.Checked;
         s.CenterOnDeactivate = _centerOnOff.Checked;
-        s.ShowIndicator = _indicator.Checked;
+        s.Indicator = _indicator.Checked ? IndicatorMode.Auto : IndicatorMode.Off;
         s.MinimizeToTray = _tray.Checked;
         s.StartMinimized = _startMinimized.Checked;
         s.UpdateRateHz = (int)_rate.Value;

@@ -355,7 +355,7 @@ internal sealed class MainForm : Form
         _rudderBar.Dimmed = !_settings.Rudder.Enabled;
         _throttleBar.Dimmed = !_settings.Throttle.Enabled;
 
-        _overlay.UpdateFrom(_flight, _settings.ShowIndicator, _settings.Throttle.Enabled);
+        _overlay.UpdateFrom(_flight, _settings.Indicator != IndicatorMode.Off, _settings.Throttle.Enabled);
     }
 
     private void OnFlightStateChanged(object? sender, EventArgs e)

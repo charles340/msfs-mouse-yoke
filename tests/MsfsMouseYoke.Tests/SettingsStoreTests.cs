@@ -93,6 +93,35 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void New_settings_use_relative_mode_with_the_indicator_on_auto()
+    {
+        var settings = new SettingsStore(SettingsPath).Load();
+        Assert.Equal(MouseMode.Relative, settings.MouseMode);
+        Assert.Equal(IndicatorMode.Auto, settings.Indicator);
+        Assert.True(settings.SoundCues);
+        Assert.Equal(600, settings.Yoke.MouseTravel);
+    }
+
+    [Theory]
+    [InlineData("false", IndicatorMode.Off)]
+    [InlineData("true", IndicatorMode.Auto)]
+    public void Version_1_indicator_setting_carries_over(string showIndicator, IndicatorMode expected)
+    {
+        var settings = SettingsStore.Deserialize($$"""{ "version": 1, "showIndicator": {{showIndicator}} }""");
+
+        Assert.Equal(expected, settings.Indicator);
+        Assert.Equal(AppSettings.CurrentVersion, settings.Version);
+        Assert.DoesNotContain("showIndicator", SettingsStore.Serialize(settings));
+    }
+
+    [Fact]
+    public void Mouse_travel_is_clamped()
+    {
+        var settings = SettingsStore.Deserialize("""{ "yoke": { "mouseTravel": 5 } }""");
+        Assert.Equal(100, settings.Yoke.MouseTravel);
+    }
+
+    [Fact]
     public void Clone_is_a_deep_copy()
     {
         var original = new AppSettings();

@@ -12,9 +12,32 @@ public enum ActivationMode
     Hold,
 }
 
+public enum MouseMode
+{
+    /// <summary>
+    /// While mouse yoke is on, the cursor stays parked and the simulator
+    /// does not see it move; mouse movement moves the yoke instead. Works
+    /// the same in a window and in full screen.
+    /// </summary>
+    Relative,
+
+    /// <summary>The cursor position on screen is the yoke position, as in the X-Plane plugin.</summary>
+    Absolute,
+}
+
+public enum IndicatorMode
+{
+    /// <summary>Show the indicator unless the simulator fills the whole screen.</summary>
+    Auto,
+
+    Always,
+
+    Off,
+}
+
 public sealed class AppSettings
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -26,9 +49,12 @@ public sealed class AppSettings
     /// <summary>Ignore input unless MSFS 2020 or 2024 is the foreground window.</summary>
     public bool OnlyWhenSimFocused { get; set; } = true;
 
+    public MouseMode MouseMode { get; set; } = MouseMode.Relative;
+
     /// <summary>
-    /// When mouse yoke is switched on, move the cursor to where the yoke was
-    /// left so the controls do not jump.
+    /// Absolute mode: when mouse yoke is switched on, move the cursor to
+    /// where the yoke was left so the controls do not jump. Relative mode
+    /// always carries on from where the yoke was.
     /// </summary>
     public bool AlignCursorOnActivate { get; set; } = true;
 
@@ -38,8 +64,15 @@ public sealed class AppSettings
     /// <summary>How often the controls are sent to the simulator, 20 to 120 per second.</summary>
     public int UpdateRateHz { get; set; } = 60;
 
-    /// <summary>Draw the on-screen indicator while mouse yoke is on.</summary>
-    public bool ShowIndicator { get; set; } = true;
+    /// <summary>When to draw the small on-screen indicator while mouse yoke is on.</summary>
+    public IndicatorMode Indicator { get; set; } = IndicatorMode.Auto;
+
+    /// <summary>Only read from version 1 files, where the indicator was a yes or no setting.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ShowIndicator { get; set; }
+
+    /// <summary>Play a short sound when mouse yoke turns on or off.</summary>
+    public bool SoundCues { get; set; } = true;
 
     public bool MinimizeToTray { get; set; } = true;
 
@@ -84,6 +117,13 @@ public sealed class AppSettings
         UpdateRateHz = Math.Clamp(UpdateRateHz, 20, 120);
         if (!Enum.IsDefined(ActivationMode))
             ActivationMode = ActivationMode.Toggle;
+        if (!Enum.IsDefined(MouseMode))
+            MouseMode = MouseMode.Relative;
+        if (!Enum.IsDefined(Indicator))
+            Indicator = IndicatorMode.Auto;
+        if (ShowIndicator == false)
+            Indicator = IndicatorMode.Off;
+        ShowIndicator = null;
         if (string.IsNullOrWhiteSpace(SimConnectPath))
             SimConnectPath = null;
 
