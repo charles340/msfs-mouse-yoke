@@ -1,0 +1,53 @@
+<Window x:Class="MsfsMouseYoke.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MSFS Mouse Yoke"
+        Width="1040" Height="760" MinWidth="860" MinHeight="580"
+        WindowStartupLocation="CenterScreen"
+        Icon="/app.ico"
+        Background="{StaticResource WindowBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Margin="10,16,10,14">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,0,0,28">
+                <Image Source="/app.ico" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="MSFS Mouse Yoke" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="For MSFS 2020 and 2024" Style="{StaticResource Caption}" />
+                </StackPanel>
+            </StackPanel>
+
+            <Border DockPanel.Dock="Bottom" Background="#262626" BorderBrush="{StaticResource CardBorderBrush}"
+                    BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="4,0,4,0">
+                <DockPanel>
+                    <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Fill="{Binding Live.ConnectionBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Live.ConnectionText}" Margin="10,0,0,0" FontSize="12"
+                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <StackPanel>
+                <RadioButton x:Name="NavHome" Style="{StaticResource NavItem}" Tag="&#xE80F;" Content="Home"
+                             GroupName="Nav" Checked="OnNavigate" />
+                <RadioButton x:Name="NavButtons" Style="{StaticResource NavItem}" Tag="&#xE962;" Content="Mouse buttons"
+                             GroupName="Nav" Checked="OnNavigate" />
+                <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings"
+                             GroupName="Nav" Checked="OnNavigate" />
+                <RadioButton x:Name="NavHelp" Style="{StaticResource NavItem}" Tag="&#xE897;" Content="Help"
+                             GroupName="Nav" Checked="OnNavigate" />
+            </StackPanel>
+        </DockPanel>
+
+        <Border Grid.Column="1" Background="{StaticResource ContentBrush}" CornerRadius="8,0,0,0"
+                BorderBrush="{StaticResource DividerBrush}" BorderThickness="1,1,0,0">
+            <ContentControl x:Name="PageHost" Focusable="False" />
+        </Border>
+    </Grid>
+</Window>

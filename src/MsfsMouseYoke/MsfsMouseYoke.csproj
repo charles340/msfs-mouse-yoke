@@ -3,17 +3,33 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the notification area icon, which WPF does not have. -->
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>MsfsMouseYoke</RootNamespace>
     <AssemblyName>MsfsMouseYoke</AssemblyName>
     <!-- SimConnect.dll only exists as a 64-bit library for MSFS 2020 and 2024. -->
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <!-- All forms are built in code, never in the designer, so designer serialization hints do not apply. -->
-    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <!-- Declares per-monitor DPI awareness, so hook and cursor coordinates are physical pixels. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- WPF0001: the Fluent theme behind ThemeMode is marked experimental.
+         WFO0003: wants DPI set through Windows Forms, but WPF reads it from the manifest. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Keep names like Application, Button and Color pointing at WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <!-- WPF projects leave System.IO out because of System.Windows.Shapes.Path. Nothing here uses Shapes. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MsfsMouseYoke.Core\MsfsMouseYoke.Core.csproj" />

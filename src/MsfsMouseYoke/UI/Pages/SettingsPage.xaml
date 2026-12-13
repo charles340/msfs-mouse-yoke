@@ -1,0 +1,165 @@
+<UserControl x:Class="MsfsMouseYoke.UI.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:MsfsMouseYoke.UI.Controls">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="40,32,40,40" MaxWidth="900">
+            <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Changes take effect and are saved right away." Style="{StaticResource PageIntro}" />
+
+            <!-- Activation -->
+            <TextBlock Text="Activation" Style="{StaticResource SectionHeader}" Margin="2,4,0,8" />
+            <ui:SettingRow Title="Activation button" Description="Turns mouse yoke on and off. Click the box, then press the key or mouse button.">
+                <ui:BindingCapture Value="{Binding Settings.Activation}" MinWidth="260" />
+            </ui:SettingRow>
+            <Border Style="{StaticResource Notice}" Visibility="{Binding Settings.ActivationWarning, Converter={StaticResource VisibleWhenText}}">
+                <TextBlock Text="{Binding Settings.ActivationWarning}" Style="{StaticResource Body}" />
+            </Border>
+            <ui:SettingRow Title="How the button works">
+                <ComboBox MinWidth="320" DisplayMemberPath="Label" SelectedValuePath="Value" ItemsSource="{Binding Settings.ActivationModes}" SelectedValue="{Binding Settings.ActivationMode}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Only react while MSFS is in front" Description="Leave this on so the buttons work as usual in other programs.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.OnlyWhenSimFocused}" />
+            </ui:SettingRow>
+
+            <!-- Yoke -->
+            <TextBlock Text="Yoke" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="Mouse mode" Description="Relative keeps the cursor still and works in full screen. Absolute works like the X-Plane plugin.">
+                <ComboBox MinWidth="320" DisplayMemberPath="Label" SelectedValuePath="Value" ItemsSource="{Binding Settings.MouseModes}" SelectedValue="{Binding Settings.MouseMode}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Mouse travel for full deflection" Description="How far the mouse moves from center to full roll or pitch. Lower is more sensitive."
+                           Visibility="{Binding Settings.IsRelative, Converter={StaticResource VisibleWhenTrue}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Settings.MouseTravelText}" Style="{StaticResource ValueText}" />
+                    <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="100" Maximum="3000" TickFrequency="50" Value="{Binding Settings.MouseTravel}" />
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Title="Screen area used" Description="Below 100 %, full travel is reached before the cursor gets to the edge."
+                           Visibility="{Binding Settings.IsAbsolute, Converter={StaticResource VisibleWhenTrue}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Settings.UsableAreaText}" Style="{StaticResource ValueText}" />
+                    <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="20" Maximum="100" TickFrequency="5" Value="{Binding Settings.UsableAreaPercent}" />
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Title="Put the cursor where the yoke was left" Description="When switching on, so the controls do not jump."
+                           Visibility="{Binding Settings.IsAbsolute, Converter={StaticResource VisibleWhenTrue}}">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.AlignCursorOnActivate}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Dead zone" Description="Movement near the center that is ignored.">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Settings.DeadzoneText}" Style="{StaticResource ValueText}" />
+                    <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="0" Maximum="50" TickFrequency="1" Value="{Binding Settings.DeadzonePercent}" />
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Title="Response curve" Description="1.0 is linear. Higher values make small movements near the center gentler.">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Settings.CurveText}" Style="{StaticResource ValueText}" />
+                    <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="1" Maximum="3" TickFrequency="0.1" Value="{Binding Settings.Curve}" />
+                </StackPanel>
+            </ui:SettingRow>
+            <ui:SettingRow Title="Invert pitch" Description="If the nose goes the wrong way.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.InvertPitch}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Invert roll" Description="If the wings bank the wrong way.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.InvertRoll}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Center the yoke and rudder when switching off">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.CenterOnDeactivate}" />
+            </ui:SettingRow>
+
+            <!-- Rudder -->
+            <TextBlock Text="Rudder" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="Rudder on click" Description="{Binding Settings.RudderSummary}">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.RudderEnabled}" />
+            </ui:SettingRow>
+            <StackPanel IsEnabled="{Binding Settings.RudderEnabled}">
+                <ui:SettingRow Title="Rudder button" Description="The click does not reach the simulator while mouse yoke is on.">
+                    <ComboBox MinWidth="260" DisplayMemberPath="Label" SelectedValuePath="Value" ItemsSource="{Binding Settings.RudderButtons}" SelectedValue="{Binding Settings.RudderButton}" />
+                </ui:SettingRow>
+                <ui:SettingRow Title="Mouse travel for full rudder">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Settings.RudderDistanceText}" Style="{StaticResource ValueText}" />
+                        <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="20" Maximum="2000" TickFrequency="10" Value="{Binding Settings.RudderDistance}" />
+                    </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Title="Ease back to center after letting go">
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.RudderReturn}" />
+                </ui:SettingRow>
+                <ui:SettingRow Title="Time from full rudder back to center" IsEnabled="{Binding Settings.RudderReturn}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Settings.RudderReturnTimeText}" Style="{StaticResource ValueText}" />
+                        <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="0.1" Maximum="3" TickFrequency="0.1" Value="{Binding Settings.RudderReturnTime}" />
+                    </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Title="Carry on from the current rudder" Description="When the button is pressed again before the rudder is back at center.">
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.RudderAlign}" />
+                </ui:SettingRow>
+                <ui:SettingRow Title="Invert rudder">
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.RudderInvert}" />
+                </ui:SettingRow>
+            </StackPanel>
+
+            <!-- Throttle -->
+            <TextBlock Text="Throttle" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="Throttle on the scroll wheel" Description="Starts from the lever position the simulator reports, so keyboard and hardware changes are picked up.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.ThrottleEnabled}" />
+            </ui:SettingRow>
+            <StackPanel IsEnabled="{Binding Settings.ThrottleEnabled}">
+                <ui:SettingRow Title="Change per wheel notch">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Settings.ThrottleStepText}" Style="{StaticResource ValueText}" />
+                        <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="0.5" Maximum="25" TickFrequency="0.5" Value="{Binding Settings.ThrottleStep}" />
+                    </StackPanel>
+                </ui:SettingRow>
+                <ui:SettingRow Title="Scroll toward you for more throttle">
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.ThrottleInvert}" />
+                </ui:SettingRow>
+                <ui:SettingRow Title="Only while mouse yoke is on" Description="The wheel works as usual the rest of the time, for cockpit knobs and zoom.">
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.ThrottleOnlyWhileYokeActive}" />
+                </ui:SettingRow>
+            </StackPanel>
+
+            <!-- Feedback -->
+            <TextBlock Text="Indicator and sounds" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="On-screen indicator" Description="Automatic hides it while the simulator fills the screen, since a window on top can push a full screen game out of full screen.">
+                <ComboBox MinWidth="260" DisplayMemberPath="Label" SelectedValuePath="Value" ItemsSource="{Binding Settings.IndicatorModes}" SelectedValue="{Binding Settings.Indicator}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Sounds" Description="A rising beep when mouse yoke turns on, a falling one when it turns off.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.SoundCues}" />
+            </ui:SettingRow>
+
+            <!-- App -->
+            <TextBlock Text="App" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="Minimize to the notification area" Description="The app keeps running next to the clock. Click its icon to open it again.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.MinimizeToTray}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Start minimized">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.StartMinimized}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Updates sent to the simulator" Description="60 is plenty for most machines.">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Settings.UpdateRateText}" Style="{StaticResource ValueText}" MinWidth="96" />
+                    <Slider Width="240" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="20" Maximum="120" TickFrequency="10" Value="{Binding Settings.UpdateRate}" />
+                </StackPanel>
+            </ui:SettingRow>
+
+            <!-- Simulator -->
+            <TextBlock Text="Simulator connection" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="SimConnect.dll in use" Description="{Binding SimConnectSource}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Use the built-in copy" Margin="0,0,8,0" Click="OnUseBuiltIn"
+                            Visibility="{Binding Settings.HasCustomSimConnect, Converter={StaticResource VisibleWhenTrue}}" />
+                    <Button Content="Choose a file..." Click="OnBrowse" />
+                </StackPanel>
+            </ui:SettingRow>
+            <TextBlock Style="{StaticResource Caption}" Margin="2,4,0,0"
+                       Text="The app comes with SimConnect.dll from the MSFS SDK, so nothing has to be installed. A different copy is only needed for testing. Changes here take effect after a restart." />
+
+            <StackPanel Orientation="Horizontal" Margin="0,32,0,0">
+                <Button Content="Reset all settings" Click="OnReset" />
+                <Button Content="Open the settings folder" Style="{StaticResource LinkButton}" Margin="18,0,0,0" Click="OnOpenFolder" VerticalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,128 @@
+<UserControl x:Class="MsfsMouseYoke.UI.Pages.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:MsfsMouseYoke.UI.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="40,32,40,40" MaxWidth="900">
+            <TextBlock Text="Home" Style="{StaticResource PageTitle}" Margin="0,0,0,20" />
+
+            <!-- First start: nothing works until an activation button is picked. -->
+            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}"
+                    Visibility="{Binding Settings.NeedsSetup, Converter={StaticResource VisibleWhenTrue}}">
+                <StackPanel>
+                    <TextBlock Text="Pick your activation button" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource SubtleBrush}" Margin="0,8,0,0"
+                               Text="This is the button you press in the simulator to start and stop flying with the mouse. A thumb button or the middle mouse button works well. The left button stays free for clicking in the cockpit." />
+                    <ui:BindingCapture Value="{Binding Settings.Activation}" HorizontalAlignment="Left" MinWidth="320" Margin="0,18,0,0" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
+                               Text="Click the box, then press the key or mouse button. Esc cancels. You can change it later in Settings." />
+                </StackPanel>
+            </Border>
+
+            <!-- Status -->
+            <Border Style="{StaticResource Card}"
+                    Visibility="{Binding Settings.NeedsSetup, Converter={StaticResource VisibleWhenFalse}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="58" Height="58" CornerRadius="29" Background="{Binding Live.StatusBrush}" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE709;" FontFamily="{StaticResource IconFont}" FontSize="26" Foreground="#141414"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="20,0,20,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Live.Headline}" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Live.Hint}" Style="{StaticResource Body}" Foreground="{StaticResource SubtleBrush}" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Change button" VerticalAlignment="Center" Click="OnChangeActivation" />
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Notice}" Margin="0,8,0,0"
+                    Visibility="{Binding Settings.ActivationWarning, Converter={StaticResource VisibleWhenText}}">
+                <TextBlock Text="{Binding Settings.ActivationWarning}" Style="{StaticResource Body}" />
+            </Border>
+
+            <TextBlock Text="Controls" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <ui:StickView Width="172" Height="172" Roll="{Binding Live.Roll}" Pitch="{Binding Live.Pitch}" IsActive="{Binding Live.YokeActive}" />
+                        <TextBlock Text="Yoke, seen from above" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <Grid Grid.Column="1" Margin="36,0,0,0" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="86" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="96" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="44" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="Ailerons" VerticalAlignment="Center" />
+                        <ui:AxisMeter Grid.Column="1" Value="{Binding Live.Roll}" Height="8" />
+                        <TextBlock Grid.Column="2" Text="{Binding Live.RollText}" Style="{StaticResource ValueText}" Margin="0" />
+
+                        <TextBlock Grid.Row="1" Text="Elevator" VerticalAlignment="Center" />
+                        <ui:AxisMeter Grid.Row="1" Grid.Column="1" Value="{Binding Live.Pitch}" Height="8" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Live.PitchText}" Style="{StaticResource ValueText}" Margin="0" />
+
+                        <TextBlock Grid.Row="2" Text="Rudder" VerticalAlignment="Center" />
+                        <ui:AxisMeter Grid.Row="2" Grid.Column="1" Value="{Binding Live.Rudder}" Height="8"
+                                      IsEnabled="{Binding Settings.RudderEnabled}" />
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Live.RudderText}" Style="{StaticResource ValueText}" Margin="0" />
+
+                        <TextBlock Grid.Row="3" Text="Throttle" VerticalAlignment="Center" />
+                        <ui:AxisMeter Grid.Row="3" Grid.Column="1" Value="{Binding Live.Throttle}" TwoSided="False" Height="8"
+                                      IsEnabled="{Binding Settings.ThrottleEnabled}" />
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Live.ThrottleText}" Style="{StaticResource ValueText}" Margin="0" />
+                    </Grid>
+                </Grid>
+            </Border>
+            <ui:SettingRow Title="Test mode" Margin="0,4,0,3"
+                           Description="Try the controls without the simulator. Mouse yoke then works over any window, and nothing is sent anywhere.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Live.TestMode}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Center the controls" Description="Puts the yoke and rudder back to neutral.">
+                <Button Content="Center" MinWidth="96" Click="OnCenter" />
+            </ui:SettingRow>
+
+            <TextBlock Text="Quick settings" Style="{StaticResource SectionHeader}" />
+            <ui:SettingRow Title="Rudder on click" Description="{Binding Settings.RudderSummary}">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.RudderEnabled}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Throttle on the scroll wheel" Description="Scroll to move the throttle levers while mouse yoke is on.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.ThrottleEnabled}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="Sounds" Description="A short beep when mouse yoke turns on and off, which helps in full screen.">
+                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.SoundCues}" />
+            </ui:SettingRow>
+            <ui:SettingRow Title="On-screen indicator" Description="A small panel at the top of the simulator while mouse yoke is on.">
+                <ComboBox MinWidth="250" ItemsSource="{Binding Settings.IndicatorModes}" DisplayMemberPath="Label"
+                          SelectedValuePath="Value" SelectedValue="{Binding Settings.Indicator}" />
+            </ui:SettingRow>
+
+            <TextBlock Text="Recent activity" Style="{StaticResource SectionHeader}" />
+            <Border Style="{StaticResource Card}" Padding="18,12">
+                <ItemsControl ItemsSource="{Binding RecentLog}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                       Foreground="{StaticResource SubtleBrush}" Margin="0,3" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
