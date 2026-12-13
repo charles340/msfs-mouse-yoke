@@ -43,6 +43,7 @@ internal sealed class MainForm : Form
     private InputRouter _router = null!;
     private double _lastTick;
     private double _sinceUiRefresh;
+    private bool _wasActive;
 
     public MainForm(SettingsStore store, AppSettings settings)
     {
@@ -357,7 +358,15 @@ internal sealed class MainForm : Form
         _overlay.UpdateFrom(_flight, _settings.ShowIndicator, _settings.Throttle.Enabled);
     }
 
-    private void OnFlightStateChanged(object? sender, EventArgs e) => RefreshUi();
+    private void OnFlightStateChanged(object? sender, EventArgs e)
+    {
+        if (_flight.YokeActive != _wasActive)
+        {
+            _wasActive = _flight.YokeActive;
+            AppLog.Write(_wasActive ? "Mouse yoke on" : "Mouse yoke off");
+        }
+        RefreshUi();
+    }
 
     private void OnSimStatusChanged(object? sender, EventArgs e)
     {
